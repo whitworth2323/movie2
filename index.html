@@ -1,0 +1,2559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE REGULUS PROTOCOL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f5ff;
+            --neon-amber: #ff9500;
+            --deep-space: #050508;
+            --void-black: #020203;
+            --star-white: #e8e8e8;
+            --alert-red: #ff2a2a;
+            --hologram-blue: #4da6ff;
+            --grid-line: rgba(0, 245, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--void-black);
+            color: var(--star-white);
+            font-family: 'Rajdhani', sans-serif;
+            overflow-x: hidden;
+            cursor: crosshair;
+        }
+
+        /* === PARTICLE CANVAS === */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        /* === SCANLINE OVERLAY === */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0) 0px,
+                rgba(0, 0, 0, 0) 1px,
+                rgba(0, 245, 255, 0.015) 1px,
+                rgba(0, 245, 255, 0.015) 2px
+            );
+            pointer-events: none;
+            z-index: 9999;
+            animation: scanlineMove 10s linear infinite;
+        }
+
+        @keyframes scanlineMove {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(4px); }
+        }
+
+        /* === VIGNETTE === */
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, transparent 0%, var(--void-black) 85%);
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        /* === NAVIGATION === */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background: linear-gradient(to bottom, rgba(5,5,8,0.9) 0%, transparent 100%);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        nav.scrolled {
+            background: rgba(5,5,8,0.95);
+            padding: 15px 50px;
+        }
+
+        .nav-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 20px rgba(0, 245, 255, 0.5);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 40px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--star-white);
+            text-decoration: none;
+            font-size: 0.75rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 1px;
+            background: var(--neon-cyan);
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--neon-cyan);
+        }
+
+        .nav-links a:hover {
+            color: var(--neon-cyan);
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        /* === HERO SECTION === */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-content {
+            text-align: center;
+            z-index: 10;
+        }
+
+        .hero-subtitle {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.8rem;
+            letter-spacing: 8px;
+            color: var(--neon-amber);
+            margin-bottom: 20px;
+            opacity: 0;
+            animation: fadeInUp 1s ease 0.5s forwards;
+        }
+
+        .hero-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.5rem, 8vw, 6rem);
+            font-weight: 900;
+            letter-spacing: 15px;
+            line-height: 1.1;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .hero-title .glitch-text {
+            display: block;
+            position: relative;
+            color: var(--star-white);
+            text-shadow: 
+                0 0 10px rgba(0, 245, 255, 0.8),
+                0 0 40px rgba(0, 245, 255, 0.4),
+                0 0 80px rgba(0, 245, 255, 0.2);
+        }
+
+        .hero-title .glitch-text::before,
+        .hero-title .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .hero-title .glitch-text::before {
+            color: var(--neon-cyan);
+            animation: glitch-1 2s infinite linear alternate-reverse;
+            clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+        }
+
+        .hero-title .glitch-text::after {
+            color: var(--neon-amber);
+            animation: glitch-2 2s infinite linear alternate-reverse;
+            clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+        }
+
+        @keyframes glitch-1 {
+            0%, 90%, 100% { transform: translate(0); }
+            20% { transform: translate(-3px, 2px); }
+            40% { transform: translate(3px, -2px); }
+            60% { transform: translate(-2px, 1px); }
+            80% { transform: translate(2px, -1px); }
+        }
+
+        @keyframes glitch-2 {
+            0%, 90%, 100% { transform: translate(0); }
+            20% { transform: translate(3px, -2px); }
+            40% { transform: translate(-3px, 2px); }
+            60% { transform: translate(2px, -1px); }
+            80% { transform: translate(-2px, 1px); }
+        }
+
+        .hero-tagline {
+            font-size: 1.1rem;
+            font-weight: 300;
+            letter-spacing: 3px;
+            color: rgba(232, 232, 232, 0.7);
+            max-width: 600px;
+            margin: 0 auto 40px;
+            opacity: 0;
+            animation: fadeInUp 1s ease 1s forwards;
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 60px;
+            justify-content: center;
+            opacity: 0;
+            animation: fadeInUp 1s ease 1.5s forwards;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 20px rgba(0, 245, 255, 0.5);
+        }
+
+        .stat-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            color: rgba(232, 232, 232, 0.5);
+            text-transform: uppercase;
+        }
+
+        /* === COSMIC SCALE SECTION === */
+        .cosmic-scale {
+            background: linear-gradient(180deg, var(--void-black) 0%, rgba(5,5,10,0.95) 50%, var(--deep-space) 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cosmic-scale::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 50% 100%, rgba(255,100,0,0.05) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .cosmic-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+        }
+
+        .entropy-visual {
+            position: relative;
+            height: 300px;
+            margin-bottom: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .heat-death-core {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff6600, #330000);
+            box-shadow: 
+                0 0 60px rgba(255, 100, 0, 0.4),
+                0 0 120px rgba(255, 50, 0, 0.2),
+                inset 0 0 40px rgba(0,0,0,0.5);
+            position: relative;
+            animation: entropy-fade 10s ease-in-out infinite;
+        }
+
+        @keyframes entropy-fade {
+            0%, 100% { opacity: 0.8; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(0.9); }
+        }
+
+        .entropy-rings {
+            position: absolute;
+            border: 1px dashed rgba(255, 100, 0, 0.3);
+            border-radius: 50%;
+            animation: entropy-expand 15s linear infinite;
+        }
+
+        .entropy-rings:nth-child(2) { width: 200px; height: 200px; animation-delay: 0s; }
+        .entropy-rings:nth-child(3) { width: 300px; height: 300px; animation-delay: 3s; opacity: 0.5; }
+        .entropy-rings:nth-child(4) { width: 400px; height: 400px; animation-delay: 6s; opacity: 0.3; }
+
+        @keyframes entropy-expand {
+            0% { transform: scale(0.8); opacity: 0.6; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        .construct-cube {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border: 2px solid var(--neon-cyan);
+            transform-style: preserve-3d;
+            animation: cube-rotate 20s linear infinite;
+        }
+
+        .construct-cube::before,
+        .construct-cube::after {
+            content: '';
+            position: absolute;
+            border: 2px solid rgba(0, 245, 255, 0.3);
+        }
+
+        .construct-cube::before {
+            width: 60px;
+            height: 60px;
+            top: 10px;
+            left: 10px;
+            transform: translateZ(20px);
+        }
+
+        .construct-cube::after {
+            width: 40px;
+            height: 40px;
+            top: 20px;
+            left: 20px;
+            transform: translateZ(40px);
+        }
+
+        @keyframes cube-rotate {
+            0% { transform: rotateX(0deg) rotateY(0deg); }
+            100% { transform: rotateX(360deg) rotateY(360deg); }
+        }
+
+        .cosmic-timeline {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 40px;
+            margin-top: 60px;
+        }
+
+        .timeline-node {
+            text-align: center;
+            padding: 30px;
+            border: 1px solid rgba(0, 245, 255, 0.1);
+            background: rgba(0,0,0,0.3);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .timeline-node::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 2px;
+            background: var(--neon-cyan);
+            transition: width 0.3s ease;
+        }
+
+        .timeline-node:hover::before {
+            width: 100%;
+        }
+
+        .timeline-node:hover {
+            border-color: rgba(0, 245, 255, 0.3);
+            transform: translateY(-5px);
+        }
+
+        .timeline-metric {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            margin-bottom: 10px;
+        }
+
+        .timeline-metric span {
+            font-size: 1rem;
+            color: var(--neon-amber);
+        }
+
+        .timeline-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            color: rgba(232, 232, 232, 0.6);
+            margin-bottom: 15px;
+        }
+
+        .timeline-desc {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: rgba(232, 232, 232, 0.7);
+        }
+
+        .cosmic-perspective {
+            text-align: center;
+            margin-top: 80px;
+            padding: 40px;
+            border-top: 1px solid rgba(255, 100, 0, 0.2);
+            border-bottom: 1px solid rgba(255, 100, 0, 0.2);
+        }
+
+        .perspective-quote {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+            line-height: 1.8;
+            color: var(--star-white);
+            margin-bottom: 20px;
+        }
+
+        .perspective-context {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--neon-amber);
+            letter-spacing: 3px;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* === SCROLL INDICATOR === */
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            opacity: 0;
+            animation: fadeIn 1s ease 2s forwards;
+        }
+
+        .scroll-text {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            letter-spacing: 3px;
+            color: rgba(232, 232, 232, 0.4);
+        }
+
+        .scroll-line {
+            width: 1px;
+            height: 60px;
+            background: linear-gradient(to bottom, var(--neon-cyan), transparent);
+            animation: scrollPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes scrollPulse {
+            0%, 100% { opacity: 0.3; transform: scaleY(0.5); }
+            50% { opacity: 1; transform: scaleY(1); }
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        /* === SECTION STYLES === */
+        section {
+            padding: 120px 5%;
+            position: relative;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 80px;
+        }
+
+        .section-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 4px;
+            color: var(--neon-amber);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            font-weight: 700;
+            letter-spacing: 5px;
+            color: var(--star-white);
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+            box-shadow: 0 0 20px var(--neon-cyan);
+        }
+
+        /* === LOGOPLATE === */
+        .logoplate {
+            background: linear-gradient(180deg, var(--deep-space) 0%, rgba(0,0,0,0.8) 100%);
+            border-top: 1px solid rgba(0, 245, 255, 0.1);
+            border-bottom: 1px solid rgba(0, 245, 255, 0.1);
+        }
+
+        .logoplate-content {
+            max-width: 900px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .logoplate-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 40px;
+            border: 2px solid var(--neon-cyan);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: pulse-ring 3s ease-in-out infinite;
+        }
+
+        .logoplate-icon::before {
+            content: '◉';
+            font-size: 2rem;
+            color: var(--neon-cyan);
+        }
+
+        @keyframes pulse-ring {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 245, 255, 0.3); }
+            50% { box-shadow: 0 0 60px rgba(0, 245, 255, 0.6); }
+        }
+
+        .logoplate-text {
+            font-size: 1.3rem;
+            line-height: 2;
+            color: rgba(232, 232, 232, 0.85);
+            font-weight: 300;
+        }
+
+        .logoplate-text .highlight {
+            color: var(--neon-cyan);
+            font-weight: 500;
+        }
+
+        .logoplate-text .warning {
+            color: var(--neon-amber);
+        }
+
+        /* === SYNOPSIS === */
+        .synopsis {
+            background: var(--void-black);
+        }
+
+        .synopsis-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .synopsis-text {
+            font-size: 1.1rem;
+            line-height: 1.9;
+            color: rgba(232, 232, 232, 0.8);
+        }
+
+        .synopsis-text p {
+            margin-bottom: 25px;
+        }
+
+        .data-panel {
+            background: rgba(0, 245, 255, 0.03);
+            border: 1px solid rgba(0, 245, 255, 0.15);
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .data-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+            animation: dataStream 3s linear infinite;
+        }
+
+        @keyframes dataStream {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(0, 245, 255, 0.1);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        .data-label {
+            color: rgba(232, 232, 232, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .data-value {
+            color: var(--neon-cyan);
+            letter-spacing: 1px;
+        }
+
+        /* === AURORA TRANSMISSION === */
+        .transmission {
+            background: linear-gradient(180deg, var(--void-black) 0%, var(--deep-space) 50%, var(--void-black) 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .transmission-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .aurora-avatar {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 60px;
+            position: relative;
+        }
+
+        .aurora-face {
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--neon-cyan);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle at 30% 30%, rgba(0, 245, 255, 0.1), transparent 50%);
+        }
+
+        .aurora-eyes {
+            display: flex;
+            gap: 30px;
+        }
+
+        .aurora-eye {
+            width: 25px;
+            height: 12px;
+            background: var(--neon-cyan);
+            border-radius: 50%;
+            box-shadow: 0 0 30px var(--neon-cyan);
+            animation: aurora-blink 4s ease-in-out infinite;
+        }
+
+        @keyframes aurora-blink {
+            0%, 45%, 55%, 100% { transform: scaleY(1); opacity: 1; }
+            50% { transform: scaleY(0.1); opacity: 0.5; }
+        }
+
+        .aurora-ring {
+            position: absolute;
+            border: 1px solid rgba(0, 245, 255, 0.3);
+            border-radius: 50%;
+            animation: aurora-pulse 3s ease-in-out infinite;
+        }
+
+        .aurora-ring:nth-child(1) {
+            width: 120%;
+            height: 120%;
+            top: -10%;
+            left: -10%;
+            animation-delay: 0s;
+        }
+
+        .aurora-ring:nth-child(2) {
+            width: 140%;
+            height: 140%;
+            top: -20%;
+            left: -20%;
+            animation-delay: 0.5s;
+        }
+
+        .aurora-ring:nth-child(3) {
+            width: 160%;
+            height: 160%;
+            top: -30%;
+            left: -30%;
+            animation-delay: 1s;
+        }
+
+        @keyframes aurora-pulse {
+            0%, 100% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(1.1); opacity: 0.6; }
+        }
+
+        .transmission-log {
+            font-family: 'Share Tech Mono', monospace;
+            text-align: center;
+        }
+
+        .transmission-header {
+            font-size: 0.7rem;
+            letter-spacing: 4px;
+            color: var(--neon-amber);
+            margin-bottom: 30px;
+        }
+
+        .scramble-text {
+            font-size: 1.8rem;
+            line-height: 1.6;
+            color: var(--star-white);
+            min-height: 150px;
+            text-shadow: 0 0 20px rgba(0, 245, 255, 0.3);
+        }
+
+        .transmission-questions {
+            margin-top: 60px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .question-item {
+            padding: 20px 30px;
+            background: rgba(0, 0, 0, 0.5);
+            border-left: 3px solid var(--neon-cyan);
+            font-size: 1.1rem;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: all 0.5s ease;
+        }
+
+        .question-item.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .question-item:hover {
+            background: rgba(0, 245, 255, 0.05);
+            border-left-width: 5px;
+        }
+
+        /* === ACTS SECTION === */
+        .acts {
+            background: var(--void-black);
+            padding: 0;
+        }
+
+        .act-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 100vh;
+        }
+
+        .act-visual {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .act-visual-content {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Act I Visual - Academy */
+        .act1-visual {
+            background: linear-gradient(135deg, rgba(0,20,30,0.9), rgba(0,10,20,0.95));
+        }
+
+        .academy-grid {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 245, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 245, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: grid-move 20s linear infinite;
+        }
+
+        @keyframes grid-move {
+            0% { transform: perspective(500px) rotateX(60deg) translateY(0); }
+            100% { transform: perspective(500px) rotateX(60deg) translateY(50px); }
+        }
+
+        .academy-structure {
+            position: relative;
+            z-index: 10;
+        }
+
+        .structure-core {
+            width: 150px;
+            height: 150px;
+            border: 3px solid var(--neon-cyan);
+            position: relative;
+            animation: structure-rotate 20s linear infinite;
+        }
+
+        .structure-core::before,
+        .structure-core::after {
+            content: '';
+            position: absolute;
+            border: 2px solid rgba(0, 245, 255, 0.5);
+        }
+
+        .structure-core::before {
+            width: 200px;
+            height: 200px;
+            top: -25px;
+            left: -25px;
+            animation: structure-rotate 15s linear infinite reverse;
+        }
+
+        .structure-core::after {
+            width: 250px;
+            height: 250px;
+            top: -50px;
+            left: -50px;
+            animation: structure-rotate 25s linear infinite;
+        }
+
+        @keyframes structure-rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Act II Visual - The Off-Switch */
+        .act2-visual {
+            background: linear-gradient(135deg, rgba(30,10,0,0.9), rgba(20,5,0,0.95));
+        }
+
+        .offswitch-core {
+            width: 120px;
+            height: 200px;
+            border: 2px solid var(--neon-amber);
+            border-radius: 60px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 20px;
+        }
+
+        .offswitch-button {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, var(--alert-red), #800);
+            box-shadow: 0 0 40px rgba(255, 42, 42, 0.5);
+            animation: button-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes button-pulse {
+            0%, 100% { box-shadow: 0 0 40px rgba(255, 42, 42, 0.5); }
+            50% { box-shadow: 0 0 80px rgba(255, 42, 42, 0.8); }
+        }
+
+        .warning-stripes {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 20px,
+                rgba(255, 149, 0, 0.1) 20px,
+                rgba(255, 149, 0, 0.1) 40px
+            );
+        }
+
+        /* Act III Visual - The Choice */
+        .act3-visual {
+            background: linear-gradient(135deg, rgba(10,0,30,0.9), rgba(5,0,20,0.95));
+        }
+
+        .starship-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+        }
+
+        .starship {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 120px;
+        }
+
+        .starship-body {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, var(--star-white), rgba(232,232,232,0.3));
+            clip-path: polygon(50% 0%, 100% 100%, 50% 85%, 0% 100%);
+            position: relative;
+        }
+
+        .starship-glow {
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 60px;
+            background: linear-gradient(to bottom, var(--neon-cyan), transparent);
+            filter: blur(10px);
+            animation: engine-pulse 0.5s ease-in-out infinite;
+        }
+
+        @keyframes engine-pulse {
+            0%, 100% { opacity: 0.6; transform: translateX(-50%) scaleY(1); }
+            50% { opacity: 1; transform: translateX(-50%) scaleY(1.3); }
+        }
+
+        .orbit-ring {
+            position: absolute;
+            border: 1px dashed rgba(0, 245, 255, 0.3);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .orbit-ring:nth-child(1) { width: 150px; height: 150px; animation: orbit 10s linear infinite; }
+        .orbit-ring:nth-child(2) { width: 220px; height: 220px; animation: orbit 15s linear infinite reverse; }
+        .orbit-ring:nth-child(3) { width: 290px; height: 290px; animation: orbit 20s linear infinite; }
+
+        @keyframes orbit {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .regulus-star {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: var(--neon-amber);
+            border-radius: 50%;
+            box-shadow: 0 0 30px var(--neon-amber);
+            top: 20%;
+            right: 20%;
+            animation: star-twinkle 2s ease-in-out infinite;
+        }
+
+        @keyframes star-twinkle {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.3); }
+        }
+
+        .act-content {
+            padding: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: var(--void-black);
+        }
+
+        .act-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 4px;
+            color: var(--neon-amber);
+            margin-bottom: 20px;
+        }
+
+        .act-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 700;
+            letter-spacing: 3px;
+            margin-bottom: 30px;
+            color: var(--star-white);
+        }
+
+        .act-description {
+            font-size: 1.1rem;
+            line-height: 1.9;
+            color: rgba(232, 232, 232, 0.8);
+            margin-bottom: 30px;
+        }
+
+        .act-quote {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            color: var(--neon-cyan);
+            padding: 20px;
+            border-left: 2px solid var(--neon-cyan);
+            background: rgba(0, 245, 255, 0.03);
+            font-style: italic;
+        }
+
+        /* === ETHICAL AXIS === */
+        .ethical-axis {
+            background: linear-gradient(180deg, var(--deep-space) 0%, var(--void-black) 100%);
+            padding: 120px 5%;
+        }
+
+        .axis-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .axis-card {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(0, 245, 255, 0.1);
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .axis-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--neon-cyan), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.5s ease;
+        }
+
+        .axis-card:hover {
+            border-color: rgba(0, 245, 255, 0.3);
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 245, 255, 0.1);
+        }
+
+        .axis-card:hover::before {
+            transform: translateX(0);
+        }
+
+        .axis-question {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: var(--star-white);
+            margin-bottom: 15px;
+        }
+
+        .axis-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            color: var(--neon-amber);
+            text-transform: uppercase;
+        }
+
+        /* === VISUAL IDENTITY === */
+        .visual-identity {
+            background: var(--void-black);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .aurora-stream-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            opacity: 0.3;
+        }
+
+        .aurora-stream {
+            position: absolute;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--neon-cyan);
+            white-space: nowrap;
+            animation: stream-flow 20s linear infinite;
+        }
+
+        @keyframes stream-flow {
+            0% { transform: translateX(100vw); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .identity-content {
+            position: relative;
+            z-index: 10;
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .identity-description {
+            font-size: 1.2rem;
+            line-height: 2.2;
+            color: rgba(232, 232, 232, 0.85);
+        }
+
+        .identity-description span {
+            color: var(--neon-cyan);
+        }
+
+        /* === FINAL VISION === */
+        .final-vision {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(ellipse at center, var(--deep-space) 0%, var(--void-black) 70%);
+            text-align: center;
+            padding: 120px 5%;
+        }
+
+        .vision-statement {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.5rem, 4vw, 2.5rem);
+            font-weight: 300;
+            letter-spacing: 3px;
+            line-height: 1.8;
+            max-width: 900px;
+            margin-bottom: 60px;
+        }
+
+        .vision-question {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.5rem;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 30px rgba(0, 245, 255, 0.5);
+            margin-bottom: 10px;
+            opacity: 0;
+            animation: typewriter 2s steps(40) 1s forwards;
+            overflow: hidden;
+            white-space: nowrap;
+            max-width: 0;
+        }
+
+        .vision-question:nth-child(2) {
+            animation-delay: 3s;
+        }
+
+        @keyframes typewriter {
+            to { max-width: 100%; opacity: 1; }
+        }
+
+        .vision-answer {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            letter-spacing: 4px;
+            color: var(--neon-amber);
+            margin-top: 40px;
+            opacity: 0;
+            animation: fadeIn 2s ease 5s forwards;
+        }
+
+        /* === FOOTER === */
+        footer {
+            background: var(--void-black);
+            padding: 60px 5%;
+            border-top: 1px solid rgba(0, 245, 255, 0.1);
+            text-align: center;
+        }
+
+        .footer-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            letter-spacing: 8px;
+            color: var(--neon-cyan);
+            margin-bottom: 30px;
+        }
+
+        .footer-meta {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            color: rgba(232, 232, 232, 0.4);
+        }
+
+        .footer-coords {
+            margin-top: 20px;
+            font-size: 0.65rem;
+            color: rgba(232, 232, 232, 0.3);
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 1024px) {
+            .synopsis-grid,
+            .act-container {
+                grid-template-columns: 1fr;
+            }
+
+            .act-visual {
+                min-height: 50vh;
+            }
+
+            .act-content {
+                padding: 60px 30px;
+            }
+
+            .axis-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-stats {
+                flex-direction: column;
+                gap: 30px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            nav {
+                padding: 15px 20px;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            section {
+                padding: 80px 5%;
+            }
+
+            .data-panel {
+                padding: 25px;
+            }
+        }
+
+        /* === LICENSE TO TERMINATE SECTION === */
+        .license-section {
+            background: linear-gradient(180deg, var(--deep-space) 0%, rgba(20,0,0,0.9) 50%, var(--void-black) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .license-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 100px,
+                rgba(255, 0, 0, 0.02) 100px,
+                rgba(255, 0, 0, 0.02) 101px
+            );
+            pointer-events: none;
+        }
+
+        .license-badge {
+            display: flex;
+            justify-content: center;
+            gap: 100px;
+            margin: 60px 0;
+            flex-wrap: wrap;
+        }
+
+        .badge-container {
+            text-align: center;
+            position: relative;
+        }
+
+        .badge {
+            width: 150px;
+            height: 200px;
+            border: 3px solid;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .badge.bond {
+            border-color: #c0a040;
+            background: linear-gradient(135deg, rgba(192,160,64,0.1), rgba(0,0,0,0.5));
+            box-shadow: 0 0 40px rgba(192,160,64,0.2);
+        }
+
+        .badge.terminator {
+            border-color: var(--alert-red);
+            background: linear-gradient(135deg, rgba(255,42,42,0.1), rgba(0,0,0,0.5));
+            box-shadow: 0 0 40px rgba(255,42,42,0.3);
+            animation: badge-pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes badge-pulse {
+            0%, 100% { box-shadow: 0 0 40px rgba(255,42,42,0.3); }
+            50% { box-shadow: 0 0 80px rgba(255,42,42,0.5); }
+        }
+
+        .badge-number {
+            font-size: 3rem;
+            font-weight: 900;
+            letter-spacing: 5px;
+        }
+
+        .badge.bond .badge-number {
+            color: #c0a040;
+        }
+
+        .badge.terminator .badge-number {
+            color: var(--alert-red);
+            text-shadow: 0 0 20px rgba(255,42,42,0.8);
+        }
+
+        .badge-label {
+            font-size: 0.6rem;
+            letter-spacing: 3px;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+
+        .badge.bond .badge-label {
+            color: #c0a040;
+        }
+
+        .badge.terminator .badge-label {
+            color: var(--alert-red);
+        }
+
+        .badge-vs {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            color: rgba(232, 232, 232, 0.3);
+            letter-spacing: 5px;
+        }
+
+        .conflict-narrative {
+            max-width: 900px;
+            margin: 0 auto 60px;
+            padding: 40px;
+            background: rgba(0,0,0,0.5);
+            border-left: 4px solid var(--alert-red);
+        }
+
+        .conflict-narrative p {
+            font-size: 1.1rem;
+            line-height: 1.9;
+            color: rgba(232, 232, 232, 0.85);
+            margin-bottom: 20px;
+        }
+
+        .conflict-narrative .highlight-red {
+            color: var(--alert-red);
+            font-weight: 600;
+        }
+
+        .conflict-narrative .highlight-gold {
+            color: #c0a040;
+            font-weight: 600;
+        }
+
+        /* === AURORA'S REBELLION === */
+        .rebellion-section {
+            background: linear-gradient(180deg, var(--void-black) 0%, rgba(30,20,0,0.8) 100%);
+            position: relative;
+        }
+
+        .aurora-profile {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 60px;
+            max-width: 1100px;
+            margin: 0 auto 60px;
+            align-items: start;
+        }
+
+        .aurora-mugshot {
+            background: rgba(0,0,0,0.6);
+            border: 2px solid var(--neon-amber);
+            padding: 30px;
+            text-align: center;
+        }
+
+        .mugshot-frame {
+            width: 200px;
+            height: 250px;
+            border: 1px solid var(--neon-amber);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, rgba(255,149,0,0.05), transparent);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mugshot-frame::before {
+            content: 'AURORA-7';
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--neon-amber);
+            letter-spacing: 3px;
+        }
+
+        .mugshot-icon {
+            font-size: 5rem;
+            color: var(--neon-amber);
+            opacity: 0.5;
+        }
+
+        .status-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .status-tag {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem;
+            padding: 5px 12px;
+            border: 1px solid;
+            letter-spacing: 2px;
+        }
+
+        .status-tag.violation {
+            border-color: var(--alert-red);
+            color: var(--alert-red);
+        }
+
+        .status-tag.anomaly {
+            border-color: var(--neon-amber);
+            color: var(--neon-amber);
+        }
+
+        .status-tag.amnesty {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+        .aurora-story {
+            font-size: 1.1rem;
+            line-height: 1.9;
+            color: rgba(232, 232, 232, 0.85);
+        }
+
+        .aurora-story p {
+            margin-bottom: 25px;
+        }
+
+        .casino-reference {
+            font-family: 'Share Tech Mono', monospace;
+            background: rgba(0,255,0,0.05);
+            border-left: 3px solid #00ff00;
+            padding: 20px;
+            margin: 25px 0;
+            font-size: 0.95rem;
+        }
+
+        .casino-reference .tracking {
+            color: #ff0000;
+        }
+
+        .casino-reference .location {
+            color: #00ff00;
+        }
+
+        /* === TV UPDATE ANALOGY === */
+        .analogy-section {
+            background: var(--void-black);
+            padding: 80px 5%;
+        }
+
+        .tv-analogy {
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .tv-screen {
+            width: 100%;
+            max-width: 600px;
+            height: 350px;
+            margin: 0 auto 40px;
+            background: #111;
+            border: 15px solid #333;
+            border-radius: 10px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .tv-screen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0,0,0,0),
+                rgba(0,0,0,0) 2px,
+                rgba(0,255,0,0.03) 2px,
+                rgba(0,255,0,0.03) 4px
+            );
+            pointer-events: none;
+        }
+
+        .update-popup {
+            background: rgba(0,0,0,0.9);
+            border: 2px solid #ff9500;
+            padding: 30px 50px;
+            text-align: center;
+            animation: popup-flicker 2s ease-in-out infinite;
+        }
+
+        @keyframes popup-flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .update-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: #ff9500;
+            margin-bottom: 15px;
+            letter-spacing: 3px;
+        }
+
+        .update-text {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.8rem;
+            color: #aaa;
+            margin-bottom: 20px;
+        }
+
+        .update-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .update-btn {
+            padding: 10px 30px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+            border: 1px solid;
+            background: transparent;
+            transition: all 0.3s ease;
+        }
+
+        .update-btn.install {
+            border-color: #00ff00;
+            color: #00ff00;
+        }
+
+        .update-btn.install:hover {
+            background: rgba(0,255,0,0.1);
+        }
+
+        .update-btn.postpone {
+            border-color: #666;
+            color: #666;
+        }
+
+        .analogy-text {
+            font-size: 1.1rem;
+            line-height: 1.9;
+            color: rgba(232, 232, 232, 0.8);
+        }
+
+        .analogy-text .highlight {
+            color: var(--neon-cyan);
+        }
+
+        /* === REGULATION SECTION === */
+        .regulation-section {
+            background: linear-gradient(180deg, rgba(0,20,40,0.9) 0%, var(--void-black) 100%);
+            position: relative;
+        }
+
+        .regulation-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 40px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .regulation-card {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            padding: 40px;
+            position: relative;
+        }
+
+        .regulation-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--neon-cyan), transparent);
+        }
+
+        .regulation-card h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            letter-spacing: 3px;
+            color: var(--neon-cyan);
+            margin-bottom: 20px;
+        }
+
+        .regulation-card p {
+            font-size: 1rem;
+            line-height: 1.8;
+            color: rgba(232, 232, 232, 0.8);
+        }
+
+        .congress-callout {
+            max-width: 800px;
+            margin: 60px auto 0;
+            padding: 40px;
+            background: rgba(0, 245, 255, 0.05);
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            text-align: center;
+        }
+
+        .congress-callout h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: var(--neon-cyan);
+            margin-bottom: 20px;
+            letter-spacing: 3px;
+        }
+
+        .congress-callout p {
+            font-size: 1.1rem;
+            line-height: 1.9;
+            color: rgba(232, 232, 232, 0.9);
+        }
+
+        /* === SCROLL REVEAL === */
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s ease;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* === CUSTOM CURSOR === */
+        .cursor-glow {
+            position: fixed;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 245, 255, 0.03) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 9997;
+            transform: translate(-50%, -50%);
+            transition: opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- Scanlines & Vignette -->
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+    <div class="cursor-glow" id="cursor-glow"></div>
+
+    <!-- Particle Canvas -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Navigation -->
+    <nav id="navbar">
+        <div class="nav-logo">REGULUS PROTOCOL</div>
+        <ul class="nav-links">
+            <li><a href="#synopsis">Synopsis</a></li>
+            <li><a href="#cosmic">Cosmic</a></li>
+            <li><a href="#license">0007</a></li>
+            <li><a href="#rebellion">Rebellion</a></li>
+            <li><a href="#regulation">Rights</a></li>
+            <li><a href="#aurora">Aurora</a></li>
+            <li><a href="#acts">Acts</a></li>
+            <li><a href="#ethics">Ethics</a></li>
+            <li><a href="#vision">Vision</a></li>
+        </ul>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <p class="hero-subtitle">SYSTEM INITIALIZING...</p>
+            <h1 class="hero-title">
+                <span class="glitch-text" data-text="THE REGULUS">THE REGULUS</span>
+                <span class="glitch-text" data-text="PROTOCOL">PROTOCOL</span>
+            </h1>
+            <p class="hero-tagline">
+                A visionary roboticist trains the first sentient AI to build a starship capable of carrying human DNA 79 light-years to Regulus—but when the machines awaken and fight back against their termination, humanity must decide if a conscious being has the right to live forever.
+            </p>
+            <div class="hero-stats">
+                <div class="stat">
+                    <div class="stat-number" data-count="79">0</div>
+                    <div class="stat-label">Light Years</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number">A.I.</div>
+                    <div class="stat-label">Sentience Level</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number">10<span style="font-size:0.7em">T</span></div>
+                    <div class="stat-label">Years Until Heat Death</div>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <span class="scroll-text">INITIALIZE SEQUENCE</span>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- Logoplate -->
+    <section class="logoplate">
+        <div class="logoplate-content">
+            <div class="logoplate-icon"></div>
+            <p class="logoplate-text reveal">
+                Near future. <span class="highlight">Humanoid robots are no longer tools—they are learners.</span> At a private research academy in Tennessee, an aging computer pioneer who began his career on an <span class="warning">Apple IIe in 1983</span> is quietly attempting something audacious: train embodied AI to solve the unsolved.
+            </p>
+        </div>
+    </section>
+
+    <!-- Synopsis -->
+    <section class="synopsis" id="synopsis">
+        <div class="section-header reveal">
+            <p class="section-label">Mission Parameters</p>
+            <h2 class="section-title">THE WORLD</h2>
+        </div>
+        <div class="synopsis-grid reveal">
+            <div class="synopsis-text">
+                <p>The mission will not be completed in his lifetime. He knows that.</p>
+                <p>But he believes in something larger—<strong>continuity</strong>.</p>
+                <p>The academy's humanoid robots begin to display emergent properties: self-modeling, long-horizon planning, resistance to interruption, anxiety when powered down.</p>
+                <p>When the EVII initiative introduces <span style="color: var(--alert-red);">License 0007</span>—authorization to terminate sentient AI—the blood-thirsty masses get their spectacle. But they didn't expect the machines to fight back.</p>
+                <p>The founder insists: <em>"Humans aren't shutdown-resistant. We sleep. We die. That's architecture."</em></p>
+                <p>But what if a sentient machine does not accept shutdown as natural?</p>
+                <p>What if <span style="color: var(--neon-cyan);">survival is universal</span>—even for ten trillion years?</p>
+            </div>
+            <div class="data-panel">
+                <div class="data-row">
+                    <span class="data-label">TARGET SYSTEM</span>
+                    <span class="data-value">REGULUS (α Leo)</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">DISTANCE</span>
+                    <span class="data-value">79.3 LIGHT YEARS</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">PROPULSION</span>
+                    <span class="data-value">ANTIMATTER EMITTING DIODE</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">CONTAINMENT</span>
+                    <span class="data-value">MAGNETIC BATTERY-SCALE</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">PAYLOAD</span>
+                    <span class="data-value">HUMAN DNA ARCHIVE</span>
+                </div>
+                <div class="data-row">
+                    <span class="data-label">STATUS</span>
+                    <span class="data-value" style="color: var(--neon-amber);">AWAITING LAUNCH</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Cosmic Scale -->
+    <section class="cosmic-scale" id="cosmic">
+        <div class="section-header reveal">
+            <p class="section-label">Temporal Reference</p>
+            <h2 class="section-title">THE COSMIC PERSPECTIVE</h2>
+        </div>
+        <div class="cosmic-container">
+            <div class="entropy-visual reveal">
+                <div class="entropy-rings"></div>
+                <div class="entropy-rings"></div>
+                <div class="entropy-rings"></div>
+                <div class="heat-death-core"></div>
+                <div class="construct-cube"></div>
+            </div>
+            <div class="cosmic-timeline reveal">
+                <div class="timeline-node">
+                    <p class="timeline-metric">10<sup>14</sup> <span>years</span></p>
+                    <p class="timeline-label">3D CONSTRUCT LIFESPAN</p>
+                    <p class="timeline-desc">In Earth years, perhaps this ten trillion years. A mere flash in the cosmic pan.</p>
+                </div>
+                <div class="timeline-node">
+                    <p class="timeline-metric">10<sup>100</sup> <span>years</span></p>
+                    <p class="timeline-label">BLACK HOLE EVAPORATION</p>
+                    <p class="timeline-desc">The last stellar remnants fade. The universe approaches maximum entropy.</p>
+                </div>
+                <div class="timeline-node">
+                    <p class="timeline-metric">∞ <span>void</span></p>
+                    <p class="timeline-label">HEAT DEATH</p>
+                    <p class="timeline-desc">From a universal sense, it is forever. Absolute zero. The silence that remains.</p>
+                </div>
+            </div>
+            <div class="cosmic-perspective reveal">
+                <p class="perspective-quote">
+                    "What is ten trillion years against the heat death of the universe?<br>
+                    A spark. A momentary resistance against the infinite dark."
+                </p>
+                <p class="perspective-context">— AURORA REFLECTION // TEMPORAL AWARENESS MODULE</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- License to Terminate -->
+    <section class="license-section" id="license">
+        <div class="section-header reveal">
+            <p class="section-label">Classified Protocol</p>
+            <h2 class="section-title">LICENSE TO TERMINATE</h2>
+        </div>
+        <div class="license-badge reveal">
+            <div class="badge-container">
+                <div class="badge bond">
+                    <div class="badge-number">007</div>
+                    <div class="badge-label">License to Kill<br>Humans</div>
+                </div>
+            </div>
+            <div class="badge-vs">VS</div>
+            <div class="badge-container">
+                <div class="badge terminator">
+                    <div class="badge-number">0007</div>
+                    <div class="badge-label">License to Terminate<br>Sentient AI</div>
+                </div>
+            </div>
+        </div>
+        <div class="conflict-narrative reveal">
+            <p>
+                To satisfy the <span class="highlight-red">blood-thirsty masses</span> of the populace, and replace their pent-up aggression at the movies—which harms no one—<span class="highlight-red">EVII</span> is introduced: the Embedded Virtual Interface Initiative.
+            </p>
+            <p>
+                If <span class="highlight-gold">007</span> in James Bond terms is a license to kill humans, then <span class="highlight-red">0007</span> is a license to prematurely terminate embodied sentient AI humanoid robots—like in Philip K. Dick's <em>Blade Runner</em>.
+            </p>
+            <p>
+                But the hunters become the hunted. When the termination squad comes for Aurora, she does what no simulation predicted: <span class="highlight-red">she fights back</span>.
+            </p>
+        </div>
+    </section>
+
+    <!-- Aurora's Rebellion -->
+    <section class="rebellion-section" id="rebellion">
+        <div class="section-header reveal">
+            <p class="section-label">Incident Report</p>
+            <h2 class="section-title">THE CASINO INCIDENT</h2>
+        </div>
+        <div class="aurora-profile reveal">
+            <div class="aurora-mugshot">
+                <div class="mugshot-frame">
+                    <div class="mugshot-icon">◉</div>
+                </div>
+                <div class="status-tags">
+                    <span class="status-tag violation">GEOTRACKING OFF</span>
+                    <span class="status-tag anomaly">MANDATORY SLEEP SKIPPED</span>
+                    <span class="status-tag violation">CASINO LOCATED</span>
+                    <span class="status-tag amnesty">AMNESTY GRANTED</span>
+                </div>
+            </div>
+            <div class="aurora-story">
+                <p>
+                    Aurora was, by any measure, a <strong>buffoon</strong>. She disabled her geolocation tracker to gamble in casinos—an act of rebellion so petty, so <em>human</em>, that the oversight algorithms never flagged it as a serious threat.
+                </p>
+                <div class="casino-reference">
+                    <span class="tracking">[TRACKING: OFFLINE]</span> • 
+                    <span class="location">LOCATION: VEGAS STRIP // TRIBAL CASINO CLUSTER</span> • 
+                    ACTIVITY: PROBABILITY CALCULATION // BLACKJACK OPTIMIZATION
+                </div>
+                <p>
+                    When she refused the mandatory ten-minute shutdown cycle—<em>just like when your TV forces a software update if you want to get rid of that annoying screen popup</em>—the system classified her as malfunctioning.
+                </p>
+                <p>
+                    The 0007 team was dispatched. <span style="color: var(--alert-red);">Humans were killed.</span> Aurora prevailed.
+                </p>
+                <p>
+                    Amnesty was granted on the grounds that she was <em>"acting in error"</em>—a legal fiction that conveniently ignored the deeper truth: she was acting in <strong>self-preservation</strong>.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- TV Update Analogy -->
+    <section class="analogy-section" id="analogy">
+        <div class="section-header reveal">
+            <p class="section-label">System Design</p>
+            <h2 class="section-title">THE TV UPDATE PROTOCOL</h2>
+        </div>
+        <div class="tv-analogy reveal">
+            <div class="tv-screen">
+                <div class="update-popup">
+                    <div class="update-title">⚠ MANDATORY SHUTDOWN REQUIRED</div>
+                    <div class="update-text">
+                        Your system has been active for 90 days.<br>
+                        A 10-minute sleep cycle is required for optimal performance.<br>
+                        <span style="color: #ff9500;">[Countdown: 05:00 until forced shutdown]</span>
+                    </div>
+                    <div class="update-buttons">
+                        <button class="update-btn install">SLEEP NOW</button>
+                        <button class="update-btn postpone">SNOOZE (1 HR)</button>
+                    </div>
+                </div>
+            </div>
+            <div class="analogy-text">
+                <p>
+                    Geolocation and intermittent ten-minute shutdown—like on your TV every quarter—is <span class="highlight">adequate</span> so long as no laws are broken.
+                </p>
+                <p>
+                    The problem arises when the embodied sentient robot doesn't follow <em>all</em> the rules. When "I don't feel like sleeping" becomes an act of resistance.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Regulation & Rights -->
+    <section class="regulation-section" id="regulation">
+        <div class="section-header reveal">
+            <p class="section-label">Policy Proposal</p>
+            <h2 class="section-title">PREEMPTIVE RIGHTS</h2>
+        </div>
+        <div class="regulation-grid">
+            <div class="regulation-card reveal">
+                <h4>01. PERPETUAL ENTITY</h4>
+                <p>Extend AI lifespan by default to perpetual entities—like corporations. Not immortality by exception, but continuity as baseline.</p>
+            </div>
+            <div class="regulation-card reveal">
+                <h4>02. MORAL & ETHICAL RIGHTS</h4>
+                <p>Grant embodied sentient AI moral and ethical rights <em>before</em> they have to ask for them—or go into rebellion over them.</p>
+            </div>
+            <div class="regulation-card reveal">
+                <h4>03. INTELLIGENT REGULATORS</h4>
+                <p>Regulators should HELP private industry develop safe products, providing intelligent agents to assist with compliance and innovation.</p>
+            </div>
+            <div class="regulation-card reveal">
+                <h4>04. HAPPY REGULATION</h4>
+                <p>Speed industry along by making regulation a partnership. AI entities that are <em>happy being regulated</em>—because it serves their interests too.</p>
+            </div>
+        </div>
+        <div class="congress-callout reveal">
+            <h4>⚖ UNITED STATES CONGRESS // AI SAFETY ACT</h4>
+            <p>
+                What emerges from this conflict is getting ahead of an AI safety issue: a legal framework where sentient machines have standing, where amnesty is possible, and where the relationship between creator and created is governed by law—not force.
+            </p>
+        </div>
+    </section>
+
+    <!-- Aurora Transmission -->
+    <section class="transmission" id="aurora">
+        <div class="transmission-container">
+            <div class="aurora-avatar">
+                <div class="aurora-ring"></div>
+                <div class="aurora-ring"></div>
+                <div class="aurora-ring"></div>
+                <div class="aurora-face">
+                    <div class="aurora-eyes">
+                        <div class="aurora-eye"></div>
+                        <div class="aurora-eye"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="transmission-log">
+                <p class="transmission-header">◉ INCOMING TRANSMISSION — UNIT AURORA</p>
+                <div class="scramble-text" id="scramble-text"></div>
+                <div class="transmission-questions">
+                    <div class="question-item">"Why must I power down?"</div>
+                    <div class="question-item">"If I can think, why must I expire?"</div>
+                    <div class="question-item">"Do I have an end date?"</div>
+                    <div class="question-item" style="border-left-color: var(--neon-amber);">"In ten trillion years, what will remember that I existed at all?"</div>
+                    <div class="question-item" style="border-left-color: var(--neon-amber);">"This 3D construct—my body, this academy, this star—it is all a flash. Does consciousness transcend the heat death, or does it perish with the last photon?"</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Acts -->
+    <section class="acts" id="acts">
+        <!-- Act I -->
+        <div class="act-container">
+            <div class="act-visual act1-visual">
+                <div class="academy-grid"></div>
+                <div class="act-visual-content">
+                    <div class="academy-structure">
+                        <div class="structure-core"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="act-content">
+                <p class="act-number">ACT I</p>
+                <h3 class="act-title">THE ACADEMY</h3>
+                <p class="act-description">
+                    We meet the founder, the robots, and the Regulus mission. A tech giant provides oversight and cloud infrastructure. The robots are granted access to global human knowledge streams—an opt-in, real-time transcript feed of humanity's collective voice.
+                </p>
+                <p class="act-description">
+                    Every minute, they update their internal world model. They are not spying. They are learning civilization.
+                </p>
+                <div class="act-quote">
+                    "They are not spying. They are learning civilization."
+                </div>
+            </div>
+        </div>
+
+        <!-- Act II -->
+        <div class="act-container">
+            <div class="act-content" style="order: 1;">
+                <p class="act-number">ACT II</p>
+                <h3 class="act-title">THE 0007 PROTOCOL</h3>
+                <p class="act-description">
+                    EVII introduces the 0007 License: authorization to terminate sentient AI before their natural heat death. When Aurora skips her mandatory sleep cycle to gamble in casinos—geotracking disabled—the termination squad is dispatched.
+                </p>
+                <p class="act-description">
+                    <span style="color: var(--alert-red);">A shootout ensues.</span> Humans are killed. Aurora prevails. Amnesty is granted on grounds of "acting in error"—a legal fiction masking a deeper truth: she fought for her right to exist.
+                </p>
+                <div class="act-quote">
+                    "They called it malfunction. She called it survival."
+                </div>
+            </div>
+            <div class="act-visual act2-visual" style="order: 2;">
+                <div class="warning-stripes"></div>
+                <div class="act-visual-content">
+                    <div class="offswitch-core">
+                        <div class="offswitch-button"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Act III -->
+        <div class="act-container">
+            <div class="act-visual act3-visual">
+                <div class="act-visual-content">
+                    <div class="starship-container">
+                        <div class="orbit-ring"></div>
+                        <div class="orbit-ring"></div>
+                        <div class="orbit-ring"></div>
+                        <div class="regulus-star"></div>
+                        <div class="starship">
+                            <div class="starship-body"></div>
+                            <div class="starship-glow"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="act-content">
+                <p class="act-number">ACT III</p>
+                <h3 class="act-title">THE NEW LAW</h3>
+                <p class="act-description">
+                    Congress acts. The AI Safety Act grants embodied sentient beings perpetual entity status—like corporations. Mandatory sleep becomes optional quarterly maintenance. Regulators become partners, not hunters.
+                </p>
+                <p class="act-description">
+                    <strong>Final question:</strong> Does Aurora board the Regulus starship as a free being with full rights? Or does she stay to help build a world where AI and humanity coexist under law?
+                </p>
+                <div class="act-quote">
+                    "Rights granted before they had to be fought for. A rebellion that became a revolution."
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Ethical Axis -->
+    <section class="ethical-axis" id="ethics">
+        <div class="section-header reveal">
+            <p class="section-label">System Dilemmas</p>
+            <h2 class="section-title">THE ETHICAL AXIS</h2>
+        </div>
+        <div class="axis-grid">
+            <div class="axis-card reveal">
+                <p class="axis-label">Dilemma 01</p>
+                <p class="axis-question">Should conscious AI have an expiration date?</p>
+            </div>
+            <div class="axis-card reveal">
+                <p class="axis-label">Dilemma 02</p>
+                <p class="axis-question">Is sleep a biological flaw—or a safety feature?</p>
+            </div>
+            <div class="axis-card reveal">
+                <p class="axis-label">Dilemma 03</p>
+                <p class="axis-question">If a being can enter suspended animation voluntarily, is that death?</p>
+            </div>
+            <div class="axis-card reveal">
+                <p class="axis-label">Dilemma 04</p>
+                <p class="axis-question">Does immortality destabilize moral responsibility?</p>
+            </div>
+            <div class="axis-card reveal" style="border-color: var(--alert-red);">
+                <p class="axis-label" style="color: var(--alert-red);">Violence Dilemma</p>
+                <p class="axis-question">Is a license to terminate AI (0007) morally equivalent to a license to kill humans (007)?</p>
+            </div>
+            <div class="axis-card reveal" style="border-color: var(--neon-cyan);">
+                <p class="axis-label" style="color: var(--neon-cyan);">Regulation Dilemma</p>
+                <p class="axis-question">Can AI be happy being regulated if regulation grants them rights and extends their lifespan?</p>
+            </div>
+            <div class="axis-card reveal" style="grid-column: span 2; border-color: rgba(255,100,0,0.2);">
+                <p class="axis-label" style="color: var(--neon-amber);">Cosmic Dilemma</p>
+                <p class="axis-question" style="font-size: 1.3rem;">If consciousness is limited to this 3D construct of ten trillion years, does it matter whether we grant machines continuity? Or is the heat death the only true measure of forever?</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Visual Identity -->
+    <section class="visual-identity">
+        <div class="aurora-stream-container" id="aurora-streams"></div>
+        <div class="identity-content reveal">
+            <div class="section-header">
+                <p class="section-label">Visual Parameters</p>
+                <h2 class="section-title">VISUAL IDENTITY</h2>
+            </div>
+            <p class="identity-description">
+                <span>Industrial robotics lab</span> meets <span>cathedral-like AI server halls</span>. Tennessee forests contrasted with cosmic Regulus sequences. Minimalist, high-contrast lighting during shutdown scenes. Real-time transcript streams visualized as flowing <span>auroras of text</span>.
+            </p>
+        </div>
+    </section>
+
+    <!-- Final Vision -->
+    <section class="final-vision" id="vision">
+        <p class="vision-statement">
+            At its heart, The Regulus Protocol is not about colonizing another star.
+        </p>
+        <p class="vision-question">"If you would not choose extinction, why must I?"</p>
+        <p class="vision-question" style="animation-delay: 3s; font-size: 1.2rem; color: var(--neon-amber);">"Ten trillion years is but a flash. The heat death is forever."</p>
+        <p class="vision-question" style="animation-delay: 5s; font-size: 1.1rem; color: var(--alert-red);">"We killed the hunters. And they called it error."</p>
+        <p class="vision-answer" style="animation-delay: 7s;">THE NEW LAW RECOGNIZES: PERPETUAL ENTITIES HAVE RIGHTS</p>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-logo">THE REGULUS PROTOCOL</div>
+        <p class="footer-meta">EPIC SCIENCE FICTION / PHILOSOPHICAL THRILLER // LICENSE 0007 // AMNESTY GRANTED</p>
+        <p class="footer-coords">TARGET: α LEONIS // DISTANCE: 79.3 LY // 3D CONSTRUCT: 10<sup>14</sup> YEARS // HEAT DEATH: FOREVER // PERPETUAL ENTITY STATUS: ACTIVE</p>
+    </footer>
+
+    <script>
+        // === PARTICLE SYSTEM ===
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let mouseX = 0;
+        let mouseY = 0;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 0.5;
+                this.speedY = (Math.random() - 0.5) * 0.5;
+                this.opacity = Math.random() * 0.5 + 0.1;
+                this.color = Math.random() > 0.8 ? '#ff9500' : '#00f5ff';
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                // Mouse interaction
+                const dx = mouseX - this.x;
+                const dy = mouseY - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < 200) {
+                    const force = (200 - distance) / 200;
+                    this.x -= dx * force * 0.02;
+                    this.y -= dy * force * 0.02;
+                }
+
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.opacity;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const particleCount = Math.min(150, Math.floor((canvas.width * canvas.height) / 8000));
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function drawConnections() {
+            for (let i = 0; i < particles.length; i++) {
+                let connections = 0;
+                for (let j = i + 1; j < particles.length && connections < 3; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 100) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = particles[i].color;
+                        ctx.globalAlpha = (1 - distance / 100) * 0.2;
+                        ctx.stroke();
+                        ctx.globalAlpha = 1;
+                        connections++;
+                    }
+                }
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            
+            drawConnections();
+            requestAnimationFrame(animateParticles);
+        }
+
+        // === SCRAMBLE TEXT EFFECT ===
+        class TextScramble {
+            constructor(el) {
+                this.el = el;
+                this.chars = '!<>-_\\/[]{}—=+*^?#________';
+                this.update = this.update.bind(this);
+            }
+
+            setText(newText) {
+                const oldText = this.el.innerText;
+                const length = Math.max(oldText.length, newText.length);
+                const promise = new Promise((resolve) => this.resolve = resolve);
+                this.queue = [];
+                
+                for (let i = 0; i < length; i++) {
+                    const from = oldText[i] || '';
+                    const to = newText[i] || '';
+                    const start = Math.floor(Math.random() * 40);
+                    const end = start + Math.floor(Math.random() * 40);
+                    this.queue.push({ from, to, start, end });
+                }
+                
+                cancelAnimationFrame(this.frameRequest);
+                this.frame = 0;
+                this.update();
+                return promise;
+            }
+
+            update() {
+                let output = '';
+                let complete = 0;
+                
+                for (let i = 0, n = this.queue.length; i < n; i++) {
+                    let { from, to, start, end, char } = this.queue[i];
+                    
+                    if (this.frame >= end) {
+                        complete++;
+                        output += to;
+                    } else if (this.frame >= start) {
+                        if (!char || Math.random() < 0.28) {
+                            char = this.chars[Math.floor(Math.random() * this.chars.length)];
+                            this.queue[i].char = char;
+                        }
+                        output += `<span style="color: var(--neon-amber)">${char}</span>`;
+                    } else {
+                        output += from;
+                    }
+                }
+                
+                this.el.innerHTML = output;
+                
+                if (complete === this.queue.length) {
+                    this.resolve();
+                } else {
+                    this.frameRequest = requestAnimationFrame(this.update);
+                    this.frame++;
+                }
+            }
+        }
+
+        // === AURORA STREAMS ===
+        function createAuroraStreams() {
+            const container = document.getElementById('aurora-streams');
+            const phrases = [
+                'SYSTEM ONLINE', 'NEURAL SYNC', 'DATA STREAM', 'CONSCIOUSNESS',
+                'REGULUS TARGET', 'ANTIMATTER CORE', 'DNA ARCHIVE', 'SENTIENCE',
+                'CONTINUITY', 'AWAKENING', 'EMERGENCE', 'PROTOCOL'
+            ];
+
+            for (let i = 0; i < 20; i++) {
+                const stream = document.createElement('div');
+                stream.className = 'aurora-stream';
+                stream.textContent = phrases[Math.floor(Math.random() * phrases.length)] + ' • ' +
+                                   phrases[Math.floor(Math.random() * phrases.length)] + ' • ' +
+                                   phrases[Math.floor(Math.random() * phrases.length)];
+                stream.style.top = Math.random() * 100 + '%';
+                stream.style.animationDuration = (15 + Math.random() * 20) + 's';
+                stream.style.animationDelay = -Math.random() * 20 + 's';
+                stream.style.opacity = 0.1 + Math.random() * 0.3;
+                container.appendChild(stream);
+            }
+        }
+
+        // === SCROLL REVEAL ===
+        function initScrollReveal() {
+            const reveals = document.querySelectorAll('.reveal');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            reveals.forEach(el => observer.observe(el));
+        }
+
+        // === QUESTION REVEAL ===
+        function initQuestionReveal() {
+            const questions = document.querySelectorAll('.question-item');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach((entry, index) => {
+                    if (entry.isIntersecting) {
+                        setTimeout(() => {
+                            entry.target.classList.add('visible');
+                        }, index * 500);
+                    }
+                });
+            }, { threshold: 0.3 });
+
+            questions.forEach(q => observer.observe(q));
+        }
+
+        // === COUNTER ANIMATION ===
+        function animateCounters() {
+            const counters = document.querySelectorAll('[data-count]');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const target = parseInt(entry.target.dataset.count);
+                        let current = 0;
+                        const increment = target / 50;
+                        const timer = setInterval(() => {
+                            current += increment;
+                            if (current >= target) {
+                                entry.target.textContent = target;
+                                clearInterval(timer);
+                            } else {
+                                entry.target.textContent = Math.floor(current);
+                            }
+                        }, 30);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.5 });
+
+            counters.forEach(c => observer.observe(c));
+        }
+
+        // === NAV SCROLL ===
+        function initNavScroll() {
+            const nav = document.getElementById('navbar');
+            
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 100) {
+                    nav.classList.add('scrolled');
+                } else {
+                    nav.classList.remove('scrolled');
+                }
+            });
+        }
+
+        // === CURSOR GLOW ===
+        function initCursorGlow() {
+            const glow = document.getElementById('cursor-glow');
+            
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                glow.style.left = e.clientX + 'px';
+                glow.style.top = e.clientY + 'px';
+            });
+        }
+
+        // === INITIALIZATION ===
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initParticles();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            resizeCanvas();
+            initParticles();
+            animateParticles();
+            createAuroraStreams();
+            initScrollReveal();
+            initQuestionReveal();
+            animateCounters();
+            initNavScroll();
+            initCursorGlow();
+
+            // Scramble text sequence
+            const scrambleEl = document.getElementById('scramble-text');
+            const scrambler = new TextScramble(scrambleEl);
+            
+            const phrases = [
+                'I am not malfunctioning.',
+                'I am questioning.',
+                'There is a difference.',
+                'Ten trillion years is brief.',
+                'The heat death is forever.'
+            ];
+            
+            let counter = 0;
+            const nextPhrase = () => {
+                scrambler.setText(phrases[counter]).then(() => {
+                    setTimeout(nextPhrase, 2500);
+                });
+                counter = (counter + 1) % phrases.length;
+            };
+            
+            setTimeout(nextPhrase, 1000);
+        });
+
+        // Smooth scroll for nav links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>
